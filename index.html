@@ -1,0 +1,479 @@
+import React, { useState } from 'react';
+import { Target, CheckSquare, Edit3, Link2, AlertCircle, RefreshCcw, Check, GraduationCap } from 'lucide-react';
+
+// --- BỘ CÂU HỎI (QUANG HỢP Ở THỰC VẬT - KHTN 7) ---
+const questions = [
+  // MỤC A: TRẮC NGHIỆM
+  { id: 1, section: 'A', type: 'mcq', question: 'Nguyên liệu của quá trình quang hợp ở thực vật là gì?', options: ['A. Nước và carbon dioxide', 'B. Khí oxygen và glucose', 'C. Ánh sáng và diệp lục', 'D. Nước và oxygen'], correct: 'A. Nước và carbon dioxide', illustration: 'leaf' },
+  { id: 2, section: 'A', type: 'mcq', question: 'Sản phẩm của quá trình quang hợp là gì?', options: ['A. Nước và carbon dioxide', 'B. Chất hữu cơ và oxygen', 'C. Ánh sáng và chất hữu cơ', 'D. Nước và năng lượng'], correct: 'B. Chất hữu cơ và oxygen', illustration: 'sun' },
+  { id: 3, section: 'A', type: 'mcq', question: 'Bào quan thực hiện quá trình quang hợp ở tế bào thực vật là?', options: ['A. Không bào', 'B. Nhân tế bào', 'C. Lục lạp', 'D. Ti thể'], correct: 'C. Lục lạp', illustration: 'chloroplast' },
+  
+  // MỤC B: ĐÚNG/SAI
+  { id: 4, section: 'B', type: 'tf', question: 'Quang hợp chỉ diễn ra ở lá cây, các bộ phận khác có màu xanh không thể quang hợp.', correct: 'S' },
+  { id: 5, section: 'B', type: 'tf', question: 'Quang hợp giúp hấp thụ carbon dioxide và giải phóng oxygen, điều hòa không khí.', correct: 'Đ', illustration: 'tree' },
+  
+  // MỤC C: NỐI ĐÁP ÁN
+  { id: 6, section: 'C', type: 'match', question: 'Nối các yếu tố sau với vai trò tương ứng.', items: ['1. Ánh sáng', '2. Nước', '3. Carbon dioxide', '4. Chất hữu cơ'], options: ['A. Rễ hút từ đất', 'B. Sản phẩm dự trữ', 'C. Nguồn năng lượng', 'D. Lấy qua khí khổng'], 
+    correct: { '1. Ánh sáng': 'C. Nguồn năng lượng', '2. Nước': 'A. Rễ hút từ đất', '3. Carbon dioxide': 'D. Lấy qua khí khổng', '4. Chất hữu cơ': 'B. Sản phẩm dự trữ' } },
+
+  // MỤC D: ĐIỀN TỪ & TRẢ LỜI NGẮN
+  { id: 7, section: 'D', type: 'fill', textBefore: 'Sắc tố làm cho lá cây có màu xanh và hấp thu năng lượng ánh sáng gọi là', textAfter: '.', correctChecker: (ans) => ['diệp lục', 'diep luc'].some(k => ans.toLowerCase().includes(k)), displayCorrect: 'diệp lục' },
+  { id: 8, section: 'D', type: 'fill', textBefore: 'Khí', textAfter: 'được lá cây thải ra môi trường qua khí khổng trong quá trình quang hợp.', correctChecker: (ans) => ['oxygen', 'oxy', 'oxi'].some(k => ans.toLowerCase().includes(k)), displayCorrect: 'oxygen' },
+  { id: 9, section: 'D', type: 'fill', textBefore: 'Sự trao đổi khí giữa môi trường và lá chủ yếu diễn ra qua bề mặt lá nhờ các', textAfter: '.', correctChecker: (ans) => ['khí khổng', 'khi khong'].some(k => ans.toLowerCase().includes(k)), displayCorrect: 'khí khổng', illustration: 'stomata' },
+  { id: 10, section: 'D', type: 'fill', textBefore: 'Nước được hấp thụ từ rễ sẽ được vận chuyển lên lá qua mạch', textAfter: '.', correctChecker: (ans) => {
+    const v = ans.toLowerCase().trim();
+    return v === 'gỗ' || v === 'go' || v === 'mạch gỗ' || v === 'mach go';
+  }, displayCorrect: 'gỗ' }
+];
+
+const sectionsData = {
+  'A': { title: 'MỤC A. TRẮC NGHIỆM', icon: Target, color: 'text-amber-600', borderColor: 'border-amber-500', badgeBg: 'bg-white', badgeText: 'text-amber-600', points: 3 },
+  'B': { title: 'MỤC B. ĐÚNG/SAI', icon: CheckSquare, color: 'text-teal-600', borderColor: 'border-teal-500', badgeBg: 'bg-white', badgeText: 'text-teal-600', points: 2 },
+  'C': { title: 'MỤC C. NỐI ĐÁP ÁN', icon: Link2, color: 'text-blue-600', borderColor: 'border-blue-500', badgeBg: 'bg-white', badgeText: 'text-blue-600', points: 1 },
+  'D': { title: 'MỤC D. ĐIỀN TỪ', icon: Edit3, color: 'text-green-600', borderColor: 'border-green-500', badgeBg: 'bg-white', badgeText: 'text-green-600', points: 4 }
+};
+
+// --- CÁC HÌNH ẢNH MINH HOẠ VECTOR (SVG) CHO QUANG HỢP ---
+const renderIllustration = (type) => {
+  switch(type) {
+    case 'leaf':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full text-green-500" fill="currentColor">
+          <path d="M50 90 Q 30 70 20 45 Q 15 20 50 10 Q 85 20 80 45 Q 70 70 50 90 Z" fill="#22c55e" />
+          <path d="M50 90 L 50 15" stroke="#15803d" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M50 70 L 30 55" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
+          <path d="M50 50 L 35 35" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
+          <path d="M50 30 L 40 20" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
+          <path d="M50 65 L 70 50" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
+          <path d="M50 45 L 65 30" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
+          <path d="M50 90 L 50 98" stroke="#15803d" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'sun':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full text-yellow-500" fill="currentColor">
+          <circle cx="50" cy="50" r="22" fill="#eab308" />
+          <line x1="50" y1="8" x2="50" y2="20" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="50" y1="80" x2="50" y2="92" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="8" y1="50" x2="20" y2="50" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="80" y1="50" x2="92" y2="50" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="20" y1="20" x2="28" y2="28" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="72" y1="72" x2="80" y2="80" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="20" y1="80" x2="28" y2="72" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+          <line x1="72" y1="28" x2="80" y2="20" stroke="#eab308" strokeWidth="5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'chloroplast':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full text-green-600" fill="currentColor">
+          <ellipse cx="50" cy="50" rx="45" ry="28" fill="#86efac" stroke="#16a34a" strokeWidth="3" />
+          <ellipse cx="50" cy="50" rx="40" ry="23" fill="#bbf7d0" />
+          <rect x="25" y="40" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="25" y="46" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="25" y="52" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="45" y="38" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="45" y="44" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="45" y="50" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="45" y="56" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="65" y="42" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="65" y="48" width="10" height="4" rx="2" fill="#15803d" />
+          <rect x="65" y="54" width="10" height="4" rx="2" fill="#15803d" />
+          <line x1="35" y1="48" x2="45" y2="48" stroke="#15803d" strokeWidth="1.5" />
+          <line x1="55" y1="48" x2="65" y2="48" stroke="#15803d" strokeWidth="1.5" />
+        </svg>
+      );
+    case 'tree':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full text-green-700" fill="currentColor">
+          <path d="M45 90 L 45 60 Q 30 50 30 35 A 20 20 0 0 1 70 35 Q 70 50 55 60 L 55 90 Z" fill="#b45309" />
+          <circle cx="50" cy="35" r="25" fill="#16a34a" />
+          <circle cx="35" cy="45" r="15" fill="#22c55e" />
+          <circle cx="65" cy="45" r="15" fill="#22c55e" />
+          <circle cx="50" cy="20" r="15" fill="#4ade80" />
+        </svg>
+      );
+    case 'stomata':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full text-green-500" fill="currentColor">
+          <ellipse cx="50" cy="50" rx="8" ry="25" fill="#000" />
+          <path d="M50 15 Q 20 15 20 50 Q 20 85 50 85 Q 40 50 50 15 Z" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+          <path d="M50 15 Q 80 15 80 50 Q 80 85 50 85 Q 60 50 50 15 Z" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+          <circle cx="30" cy="40" r="3" fill="#15803d" />
+          <circle cx="28" cy="55" r="3" fill="#15803d" />
+          <circle cx="35" cy="70" r="3" fill="#15803d" />
+          <circle cx="70" cy="40" r="3" fill="#15803d" />
+          <circle cx="72" cy="55" r="3" fill="#15803d" />
+          <circle cx="65" cy="70" r="3" fill="#15803d" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+};
+
+export default function App() {
+  const [studentInfo, setStudentInfo] = useState({ name: '', className: '' });
+  const [answers, setAnswers] = useState({});
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [score, setScore] = useState(0);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const handleAnswerChange = (qId, value) => {
+    if (isSubmitted) return;
+    setAnswers(prev => ({ ...prev, [qId]: value }));
+  };
+
+  const handleMatchChange = (qId, item, selectedOption) => {
+    if (isSubmitted) return;
+    const currentMatch = answers[qId] || {};
+    setAnswers(prev => ({
+      ...prev,
+      [qId]: { ...currentMatch, [item]: selectedOption }
+    }));
+  };
+
+  const calculateScoreAndStatus = () => {
+    let currentScore = 0;
+    const statuses = {}; 
+
+    questions.forEach((q) => {
+      const userAns = answers[q.id];
+      let isCorrect = false;
+
+      if (!userAns) {
+        statuses[q.id] = false;
+        return;
+      }
+
+      if (q.type === 'mcq' || q.type === 'tf') {
+        isCorrect = userAns === q.correct;
+      } else if (q.type === 'fill') {
+        isCorrect = q.correctChecker(userAns);
+      } else if (q.type === 'match') {
+        isCorrect = true;
+        for (const item of q.items) {
+          if (userAns[item] !== q.correct[item]) {
+            isCorrect = false;
+            break;
+          }
+        }
+      }
+
+      statuses[q.id] = isCorrect;
+      
+      if (isCorrect) {
+        if (q.section === 'A') currentScore += 1;
+        if (q.section === 'B') currentScore += 1;
+        if (q.section === 'C') currentScore += 1;
+        if (q.section === 'D') currentScore += 1;
+      }
+    });
+    return { currentScore, statuses };
+  };
+
+  const handleSubmit = () => {
+    if (!studentInfo.name.trim() || !studentInfo.className.trim()) {
+      setErrorMsg('Vui lòng điền đầy đủ Họ và tên, Lớp ở góc trên bên phải trước khi nộp bài nhé!');
+      return;
+    }
+    setErrorMsg('');
+    const { currentScore } = calculateScoreAndStatus();
+    setScore(currentScore);
+    setIsSubmitted(true);
+  };
+
+  const handleReset = () => {
+    setAnswers({});
+    setIsSubmitted(false);
+    setScore(0);
+  };
+
+  const renderFeedbackBadge = (qId) => {
+    if (!isSubmitted) return null;
+    const { statuses } = calculateScoreAndStatus();
+    const isCorrect = statuses[qId];
+    return isCorrect ? (
+      <span className="inline-flex items-center ml-1 px-1.5 py-0.5 border border-green-500 text-green-700 bg-green-50 rounded text-[10px] font-bold shadow-sm whitespace-nowrap">
+        Đúng
+      </span>
+    ) : (
+      <span className="inline-flex items-center ml-1 px-1.5 py-0.5 border border-red-500 text-red-700 bg-red-50 rounded text-[10px] font-bold shadow-sm whitespace-nowrap">
+        Sai
+      </span>
+    );
+  };
+
+  return (
+    // Outer container: Centers the 16:9 box on large screens, full width on mobile
+    <div className="min-h-screen bg-slate-800 flex items-center justify-center p-0 md:p-6 lg:p-10 font-sans text-gray-800">
+      
+      {/* 16:9 Layout Wrapper */}
+      <div className="w-full max-w-[1600px] aspect-auto md:aspect-[16/9] bg-[#f7fcf9] md:rounded-3xl shadow-2xl flex flex-col relative overflow-hidden border-0 md:border-4 border-[#16a34a]">
+        
+        {/* COMPACT HEADER */}
+        <header className="flex-shrink-0 flex flex-col lg:flex-row items-center justify-between px-6 py-4 bg-gradient-to-r from-[#16a34a] via-[#22c55e] to-[#4ade80] text-white shadow-md z-10 gap-4">
+          <div className="flex items-center gap-3">
+            <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm hidden sm:block">
+              <GraduationCap className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl md:text-2xl font-black uppercase tracking-wide drop-shadow-md leading-tight">
+                Phiếu Học Tập Tương Tác
+              </h1>
+              <p className="font-bold text-green-100 uppercase drop-shadow-md text-xs md:text-sm tracking-widest">
+                KHTN 7 – Quang Hợp Ở Thực Vật
+              </p>
+            </div>
+          </div>
+
+          {/* Inline Student Info */}
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <div className="flex flex-1 lg:flex-none items-center bg-white/20 rounded-lg px-3 py-2 backdrop-blur-sm shadow-inner">
+              <span className="mr-2 font-bold whitespace-nowrap text-green-50 text-sm">Họ và tên:</span>
+              <input 
+                type="text" 
+                className={`w-full lg:w-48 bg-transparent border-b border-dashed focus:outline-none text-white font-medium placeholder-green-100/50 transition-colors ${isSubmitted ? 'border-transparent opacity-80' : 'border-green-200 focus:border-white'}`}
+                placeholder="..."
+                value={studentInfo.name}
+                onChange={(e) => setStudentInfo({ ...studentInfo, name: e.target.value })}
+                readOnly={isSubmitted}
+              />
+            </div>
+            <div className="flex items-center bg-white/20 rounded-lg px-3 py-2 backdrop-blur-sm shadow-inner">
+              <span className="mr-2 font-bold whitespace-nowrap text-green-50 text-sm">Lớp:</span>
+              <input 
+                type="text" 
+                className={`w-16 bg-transparent border-b border-dashed focus:outline-none text-white font-medium placeholder-green-100/50 text-center transition-colors ${isSubmitted ? 'border-transparent opacity-80' : 'border-green-200 focus:border-white'}`}
+                placeholder="..."
+                value={studentInfo.className}
+                onChange={(e) => setStudentInfo({ ...studentInfo, className: e.target.value })}
+                readOnly={isSubmitted}
+              />
+            </div>
+          </div>
+        </header>
+
+        {errorMsg && (
+          <div className="bg-red-500 text-white px-6 py-2 flex items-center justify-center gap-2 text-sm font-medium z-20 shadow-md">
+            <AlertCircle className="w-4 h-4" />
+            {errorMsg}
+          </div>
+        )}
+
+        {/* MAIN 4-COLUMN GRID CONTENT */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 h-full">
+            
+            {/* CỘT 1: MỤC A (TRẮC NGHIỆM) */}
+            <div className={`col-span-1 flex flex-col bg-white rounded-2xl border-2 ${sectionsData['A'].borderColor} p-4 shadow-sm relative`}>
+              <div className={`absolute -top-3 right-4 ${sectionsData['A'].badgeBg} px-3 py-0.5 rounded-full border-2 ${sectionsData['A'].borderColor} ${sectionsData['A'].badgeText} text-xs font-bold shadow-sm`}>
+                {sectionsData['A'].points} điểm
+              </div>
+              <h2 className={`flex items-center gap-2 text-base font-black ${sectionsData['A'].color} mb-3 uppercase tracking-tight`}>
+                <sectionsData.A.icon className="w-5 h-5" /> {sectionsData['A'].title}
+              </h2>
+              <div className="flex-1 space-y-3 overflow-y-auto pr-1 custom-scrollbar">
+                {questions.filter(q => q.section === 'A').map((q, idx) => (
+                  <div key={q.id} className="bg-[#f2faf5] p-3 rounded-xl border border-green-100 text-sm">
+                    <div className="flex justify-between items-start gap-2 mb-2">
+                      <p className="font-semibold leading-snug">Câu {idx + 1}. {q.question} {renderFeedbackBadge(q.id)}</p>
+                      {q.illustration && (
+                        <div className="w-10 h-10 shrink-0 bg-white rounded-lg p-1 shadow-sm border border-green-100">
+                          {renderIllustration(q.illustration)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 pl-1">
+                      {q.options.map(opt => (
+                        <label key={opt} className={`flex items-start gap-2 cursor-pointer group ${isSubmitted ? 'pointer-events-none' : ''}`}>
+                          <input type="radio" name={`q-${q.id}`} value={opt} checked={answers[q.id] === opt} onChange={(e) => handleAnswerChange(q.id, e.target.value)} className="mt-0.5 w-3.5 h-3.5 text-amber-600 focus:ring-amber-500" />
+                          <span className={`leading-tight ${isSubmitted && opt === q.correct ? 'font-bold text-amber-700 underline underline-offset-2 decoration-amber-300' : 'text-gray-700 group-hover:text-black transition-colors'}`}>
+                            {opt}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* CỘT 2: MỤC B (ĐÚNG/SAI) & MỤC C (NỐI) */}
+            <div className="col-span-1 flex flex-col gap-4">
+              {/* Mục B */}
+              <div className={`flex-1 bg-white rounded-2xl border-2 ${sectionsData['B'].borderColor} p-4 shadow-sm relative flex flex-col`}>
+                <div className={`absolute -top-3 right-4 ${sectionsData['B'].badgeBg} px-3 py-0.5 rounded-full border-2 ${sectionsData['B'].borderColor} ${sectionsData['B'].badgeText} text-xs font-bold shadow-sm`}>
+                  {sectionsData['B'].points} điểm
+                </div>
+                <h2 className={`flex items-center gap-2 text-base font-black ${sectionsData['B'].color} mb-3 uppercase tracking-tight`}>
+                  <sectionsData.B.icon className="w-5 h-5" /> {sectionsData['B'].title}
+                </h2>
+                <div className="bg-[#f2faf5] rounded-xl border border-green-100 overflow-hidden text-sm flex-1">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-green-200">
+                        <th className="p-2 font-semibold text-gray-700 text-xs">Nội dung</th>
+                        <th className="p-2 font-bold text-center text-teal-700 w-8 text-xs">Đ</th>
+                        <th className="p-2 font-bold text-center text-teal-700 w-8 text-xs">S</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {questions.filter(q => q.section === 'B').map((q, idx) => (
+                        <tr key={q.id} className="border-b border-green-50 last:border-none">
+                          <td className="p-2 text-gray-800 leading-snug border-r border-green-50">
+                            <span className="font-semibold mr-1">{idx + 1}.</span> {q.question} {renderFeedbackBadge(q.id)}
+                            {q.illustration && <div className="w-8 h-8 mt-1 float-right">{renderIllustration(q.illustration)}</div>}
+                          </td>
+                          <td className="p-2 text-center bg-white/50 border-r border-green-50 align-middle">
+                            <input type="radio" name={`q-${q.id}`} value="Đ" checked={answers[q.id] === 'Đ'} onChange={(e) => handleAnswerChange(q.id, e.target.value)} disabled={isSubmitted} className="w-4 h-4 text-teal-600" />
+                          </td>
+                          <td className="p-2 text-center bg-white/50 align-middle">
+                            <input type="radio" name={`q-${q.id}`} value="S" checked={answers[q.id] === 'S'} onChange={(e) => handleAnswerChange(q.id, e.target.value)} disabled={isSubmitted} className="w-4 h-4 text-teal-600" />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Mục C */}
+              <div className={`flex-[1.2] bg-white rounded-2xl border-2 ${sectionsData['C'].borderColor} p-4 shadow-sm relative flex flex-col`}>
+                <div className={`absolute -top-3 right-4 ${sectionsData['C'].badgeBg} px-3 py-0.5 rounded-full border-2 ${sectionsData['C'].borderColor} ${sectionsData['C'].badgeText} text-xs font-bold shadow-sm`}>
+                  {sectionsData['C'].points} điểm
+                </div>
+                <h2 className={`flex items-center gap-2 text-base font-black ${sectionsData['C'].color} mb-3 uppercase tracking-tight`}>
+                  <sectionsData.C.icon className="w-5 h-5" /> {sectionsData['C'].title}
+                </h2>
+                {questions.filter(q => q.section === 'C').map((q, idx) => (
+                  <div key={q.id} className="bg-[#f2faf5] p-3 rounded-xl border border-green-100 text-sm flex-1 flex flex-col">
+                    <p className="font-semibold mb-2 leading-snug">Câu {idx + 1}. {q.question} {renderFeedbackBadge(q.id)}</p>
+                    <div className="space-y-1.5 flex-1 overflow-y-auto custom-scrollbar">
+                      {q.items.map((item) => (
+                        <div key={item} className="flex flex-col bg-white p-1.5 rounded-lg border border-green-100 shadow-sm gap-1">
+                          <span className="font-medium text-gray-700 text-xs px-1">{item}</span>
+                          <select
+                            disabled={isSubmitted}
+                            className={`w-full p-1 text-xs border rounded font-medium focus:outline-none focus:border-green-500 transition-colors ${isSubmitted && answers[q.id]?.[item] !== q.correct[item] ? 'border-red-400 text-red-600 bg-red-50' : isSubmitted ? 'border-green-400 text-green-700 bg-green-50' : 'border-gray-200 bg-gray-50'}`}
+                            value={(answers[q.id] && answers[q.id][item]) || ''}
+                            onChange={(e) => handleMatchChange(q.id, item, e.target.value)}
+                          >
+                            <option value="" disabled>- Chọn -</option>
+                            {q.options.map((opt) => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* CỘT 3 & 4: MỤC D (ĐIỀN TỪ) - CHIẾM 2 CỘT */}
+            <div className={`col-span-1 md:col-span-2 flex flex-col bg-white rounded-2xl border-2 ${sectionsData['D'].borderColor} p-4 shadow-sm relative`}>
+              <div className={`absolute -top-3 right-4 ${sectionsData['D'].badgeBg} px-3 py-0.5 rounded-full border-2 ${sectionsData['D'].borderColor} ${sectionsData['D'].badgeText} text-xs font-bold shadow-sm`}>
+                {sectionsData['D'].points} điểm
+              </div>
+              <h2 className={`flex items-center gap-2 text-base font-black ${sectionsData['D'].color} mb-3 uppercase tracking-tight`}>
+                <sectionsData.D.icon className="w-5 h-5" /> {sectionsData['D'].title}
+              </h2>
+              
+              {/* Lưới 2 cột bên trong Mục D */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+                {questions.filter(q => q.section === 'D').map((q, idx) => (
+                  <div key={q.id} className="bg-[#f2faf5] p-4 rounded-xl border border-green-100 text-sm flex flex-col justify-center relative">
+                    {q.illustration && (
+                      <div className="absolute top-2 right-2 w-10 h-10 opacity-40 mix-blend-multiply pointer-events-none">
+                        {renderIllustration(q.illustration)}
+                      </div>
+                    )}
+                    <p className="font-semibold mb-1 leading-snug flex items-center">
+                      Câu {idx + 6}. {renderFeedbackBadge(q.id)}
+                    </p>
+                    <div className="leading-relaxed text-gray-800 mt-1 relative z-10">
+                      {q.textBefore}{' '}
+                      <input
+                        type="text"
+                        disabled={isSubmitted}
+                        value={answers[q.id] || ''}
+                        onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                        className={`inline-block min-w-[80px] max-w-[140px] bg-transparent border-b-2 border-dotted text-center font-bold px-1 py-0 focus:outline-none transition-colors ${
+                          isSubmitted 
+                            ? q.correctChecker(answers[q.id] || '') 
+                              ? 'border-green-500 text-green-700' 
+                              : 'border-red-500 text-red-600'
+                            : 'border-green-600 text-green-700 focus:border-green-700'
+                        }`}
+                        placeholder="..."
+                      />
+                      {' '}{q.textAfter}
+                    </div>
+                    {isSubmitted && !q.correctChecker(answers[q.id] || '') && (
+                      <div className="mt-2 text-xs text-green-700 bg-green-100 px-2 py-1 rounded border border-green-300 w-fit">
+                        Đáp án: <strong>{q.displayCorrect}</strong>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        </main>
+
+        {/* COMPACT FOOTER */}
+        <footer className="flex-shrink-0 bg-white border-t-2 border-[#16a34a] py-3 px-6 z-10 flex flex-col sm:flex-row justify-between items-center shadow-[0_-5px_15px_rgba(0,0,0,0.05)] gap-3">
+          <div className="flex-1 text-center sm:text-left">
+            {isSubmitted ? (
+              <div className="flex items-center justify-center sm:justify-start gap-4">
+                <div>
+                  <p className="text-gray-500 font-bold uppercase text-[10px] tracking-wider mb-0.5">Tổng điểm</p>
+                  <div className="text-2xl font-black text-[#16a34a] flex items-baseline gap-1 leading-none">
+                    {score} <span className="text-sm text-gray-400 font-bold">/ 10</span>
+                  </div>
+                </div>
+                <div className="border-l-2 border-gray-100 pl-4">
+                  {score >= 8 ? <span className="text-sm font-bold text-green-600 animate-bounce block">🎉 Cực kì xuất sắc!</span> : 
+                   score >= 5 ? <span className="text-sm font-bold text-amber-600 block">👍 Tốt, cố lên nhé!</span> : 
+                   <span className="text-sm font-bold text-red-500 block">💪 Ôn tập thêm nhé!</span>}
+                </div>
+              </div>
+            ) : (
+              <p className="text-gray-500 italic font-medium text-sm">Vui lòng hoàn thành tất cả các mục trước khi chấm điểm.</p>
+            )}
+          </div>
+          
+          <div className="flex items-center gap-3">
+            {!isSubmitted ? (
+              <button 
+                onClick={handleSubmit}
+                className="bg-[#16a34a] hover:bg-green-700 text-white font-bold py-2.5 px-8 rounded-xl flex items-center gap-2 transition-transform transform hover:scale-105 shadow-md text-sm"
+              >
+                <Check className="w-4 h-4" />
+                CHẤM ĐIỂM
+              </button>
+            ) : (
+              <button 
+                onClick={handleReset}
+                className="bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300 font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform hover:scale-105 text-sm"
+              >
+                <RefreshCcw className="w-4 h-4" />
+                LÀM LẠI
+              </button>
+            )}
+          </div>
+        </footer>
+
+        {/* Tùy chỉnh thanh cuộn nội bộ cho đẹp mắt */}
+        <style dangerouslySetInnerHTML={{__html: `
+          .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+          .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+          .custom-scrollbar::-webkit-scrollbar-thumb { background: #bbf7d0; border-radius: 10px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4ade80; }
+        `}} />
+      </div>
+    </div>
+  );
+}
